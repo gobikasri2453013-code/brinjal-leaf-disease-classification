@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediction Result</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      min-height: 100vh;
+      font-family: 'Segoe UI';
+      color: #1f2937;
+    }
+    .result-card {
+      border-radius: 18px;
+      box-shadow: 0 14px 35px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+    .result-badge {
+      font-size: 0.95rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 999px;
+    }
+    .treatment-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.95rem;
+    }
+    .treatment-list li:last-child {
+      border-bottom: none;
+    }
+    .severity-badge {
+      font-size: 0.85rem;
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark py-3" style="background: rgba(0,0,0,0.18); backdrop-filter: blur(12px);">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">
+      <img src="{{ url_for('static', filename='leaf.png') }}" width="32" class="me-2" alt="Leaf"> BrinjalVision
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item">
+          <a class="nav-link" href="/">Analyze another</a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-xl-10">
+
+      <!-- Main Result Card -->
+      <div class="card result-card mb-4">
+        <div class="row g-0">
+
+          <!-- Image Side -->
+          <div class="col-lg-5 d-flex align-items-center justify-content-center p-4"
+               style="background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));">
+            <div class="text-center">
+              <div class="border rounded p-2 bg-white mb-3" style="max-width: 260px;">
+                <img src="/{{ image }}" class="img-fluid rounded" alt="Uploaded Leaf">
+              </div>
+              <p class="text-muted small mb-0">Uploaded leaf image</p>
+            </div>
+          </div>
+
+          <!-- Result Side -->
+          <div class="col-lg-7 p-5">
+            <h2 class="fw-bold mb-1">Diagnosis Result</h2>
+            <p class="text-muted mb-4">AI model analyzed your brinjal leaf image.</p>
+
+            <!-- Disease Name -->
+            <div class="mb-3">
+              <h6 class="text-uppercase text-muted small mb-2">Disease Identified</h6>
+              <span class="result-badge bg-white text-dark border fs-6 fw-semibold">
+                <i class="fas fa-seedling me-2 text-success"></i>
+                {{ info.disease_name if info.disease_name else prediction }}
+              </span>
+            </div>
+
+            <!-- Confidence -->
+            <div class="mb-3">
+              <h6 class="text-uppercase text-muted small mb-2">Confidence</h6>
+              <span class="result-badge bg-white text-dark border">
+                <i class="fas fa-chart-bar me-2 text-primary"></i> {{ confidence }}%
+              </span>
+            </div>
+
+            <!-- Severity -->
+            <div class="mb-4">
+              <h6 class="text-uppercase text-muted small mb-2">Severity Level</h6>
+              {% if info.severity == "none" or info.severity == "low" %}
+                <span class="severity-badge bg-success text-white">
+                  <i class="fas fa-check-circle me-1"></i> No Disease
+                </span>
+              {% elif info.severity == "medium" %}
+                <span class="severity-badge bg-warning text-dark">
+                  <i class="fas fa-exclamation-triangle me-1"></i> Medium
+                </span>
+              {% elif info.severity == "high" %}
+                <span class="severity-badge bg-danger text-white">
+                  <i class="fas fa-radiation me-1"></i> High - Urgent Action Needed
+                </span>
+              {% else %}
+                <span class="severity-badge bg-secondary text-white">
+                  <i class="fas fa-info-circle me-1"></i> {{ info.severity }}
+                </span>
+              {% endif %}
+            </div>
+
+            <!-- Alert Box -->
+            {% if prediction == "healthy" or info.severity == "none" %}
+            <div class="alert alert-success" role="alert">
+              <h6 class="alert-heading"><i class="fas fa-check-circle me-2"></i>Looks Great!</h6>
+              <p class="mb-0">{{ info.description }}</p>
+            </div>
+            {% elif info.severity == "medium" %}
+            <div class="alert alert-warning" role="alert">
+              <h6 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>Disease Detected</h6>
+              <p class="mb-0">{{ info.description }}</p>
+            </div>
+            {% else %}
+            <div class="alert alert-danger" role="alert">
+              <h6 class="alert-heading"><i class="fas fa-skull-crossbones me-2"></i>Disease Detected!</h6>
+              <p class="mb-0">{{ info.description }}</p>
+            </div>
+            {% endif %}
+
+            <div class="mt-4">
+              <a href="/" class="btn btn-primary btn-lg">
+                <i class="fas fa-rotate-left me-2"></i> Analyze Another Image
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Treatment Card -->
+      {% if info.treatment %}
+      <div class="card result-card">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-1">
+            <i class="fas fa-kit-medical me-2 text-success"></i>
+            Recommended Treatment Steps
+          </h5>
+          <p class="text-muted small mb-3">Follow these steps to treat or maintain your plant.</p>
+          <ul class="list-unstyled treatment-list mb-0">
+            {% for step in info.treatment %}
+            <li>
+              <i class="fas fa-circle-check me-2 text-success"></i> {{ step }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</main>
+
+<footer class="text-center text-white py-4" style="background: rgba(0,0,0,0.2);">
+  <div class="container">
+    <p class="mb-1">Powered by TensorFlow, Flask & Claude AI</p>
+    <p class="mb-0">Built for quick plant health checks</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 
